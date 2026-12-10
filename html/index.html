@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>SimuFresnel</title>
+    <meta name="description" content="Vecteurs de Fresnel animés et sinusoïdes associées : amplitude, phase à l'origine, déphasage (Bac Pro CIEL)." />
+    <meta name="theme-color" content="#0b111c" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="stylesheet" href="./css/style.css" />
+    <script>
+      // Thème choisi (mémorisé), sinon celui de l'appareil ; avant l'affichage pour éviter un flash
+      document.documentElement.dataset.theme =
+        localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair');
+    </script>
+  </head>
+  <body>
+    <header class="barre" id="barre">
+      <div class="logo"><img src="./icons/icon.svg" alt="" /><div><b>Simu<em>Fresnel</em></b><span>Vecteurs de Fresnel et sinusoïdes · Bac Pro CIEL</span></div></div>
+      <div class="puces" aria-label="Réglages en cours">
+        <span class="puce"><i>Û<sub>1</sub></i><b id="pU1">—</b></span>
+        <span class="puce"><i>φ<sub>1</sub></i><b id="pPhi1">—</b></span>
+        <span class="puce"><i>f</i><b id="pF">—</b></span>
+        <span class="puce"><i>Déphasage</i><b id="pDephasage">—</b></span>
+      </div>
+      <nav class="actions">
+        <button type="button" class="bouton-barre theme" id="theme" title="Basculer entre le mode clair et le mode sombre" aria-label="Mode clair ou sombre"><span class="ic-soleil">☀</span><span class="ic-lune">☾</span></button>
+        <a class="bouton-barre lien" href="#mesures">Entraînement <span aria-hidden="true">↓</span></a>
+        <button type="button" class="bouton-barre plein" id="pleinEcran" title="Afficher le simulateur en plein écran">⛶ Plein écran</button>
+      </nav>
+    </header>
+
+    <section class="scene" id="scene" aria-label="Vecteurs de Fresnel">
+      <div class="console">
+        <div class="poste">
+          <div class="ecran-cadre" id="ecranCadre">
+            <canvas id="ecran" role="img" aria-label="Diagramme de Fresnel à gauche, sinusoïdes associées à droite"></canvas>
+          </div>
+
+          <div class="commandes" id="commandes">
+            <fieldset class="bloc v1">
+              <legend><span class="pastille"></span>Vecteur <i>U</i><sub>1</sub></legend>
+              <label class="reglage"><span>Amplitude <i>Û</i><sub>1</sub></span>
+                <input type="range" id="a1" min="0" max="10" step="0.1" /><output id="a1Val"></output></label>
+              <label class="reglage"><span>Phase <i>φ</i><sub>1</sub></span>
+                <input type="range" id="phi1" min="-180" max="180" step="5" /><output id="phi1Val"></output></label>
+            </fieldset>
+
+            <label class="case"><input type="checkbox" id="actif2" /> Second vecteur <i>U</i><sub>2</sub></label>
+            <fieldset class="bloc v2" id="bloc2" disabled>
+              <legend><span class="pastille"></span>Vecteur <i>U</i><sub>2</sub></legend>
+              <label class="reglage"><span>Amplitude <i>Û</i><sub>2</sub></span>
+                <input type="range" id="a2" min="0" max="10" step="0.1" /><output id="a2Val"></output></label>
+              <label class="reglage"><span>Phase <i>φ</i><sub>2</sub></span>
+                <input type="range" id="phi2" min="-180" max="180" step="5" /><output id="phi2Val"></output></label>
+              <label class="case petite"><input type="checkbox" id="somme" /> Somme <i>U</i><sub>1</sub> + <i>U</i><sub>2</sub></label>
+            </fieldset>
+
+            <fieldset class="bloc temps">
+              <legend>Temps</legend>
+              <label class="reglage"><span>Fréquence <i>f</i></span>
+                <select id="freq">
+                  <option value="50" selected>50 Hz</option>
+                  <option value="60">60 Hz</option>
+                  <option value="100">100 Hz</option>
+                  <option value="1000">1 kHz</option>
+                  <option value="10000">10 kHz</option>
+                </select>
+              </label>
+              <div class="lecture">
+                <button type="button" class="btn rond" id="lire" title="Lecture / pause (barre d'espace)" aria-label="Lecture ou pause">⏸</button>
+                <button type="button" class="btn rond" id="zero" title="Revenir à t = 0" aria-label="Revenir à t = 0">⏮</button>
+                <input type="range" id="temps" min="0" max="2" step="0.0025" aria-label="Temps t" />
+              </div>
+              <label class="reglage"><span>Vitesse</span>
+                <input type="range" id="vitesse" min="0.25" max="2" step="0.25" /><output id="vitesseVal"></output></label>
+            </fieldset>
+
+            <div class="options">
+              <label class="case petite"><input type="checkbox" id="complete" checked /> courbes complètes</label>
+              <label class="case petite"><input type="checkbox" id="projections" checked /> projections</label>
+              <label class="case petite"><input type="checkbox" id="angles" checked /> angles</label>
+            </div>
+            <div class="commandes-masque" id="commandesMasque" hidden>
+              <b>Réglages masqués</b>
+              <span>Lisez le diagramme ou la courbe&nbsp;!</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bas">
+          <div class="expressions" id="expressions" aria-live="polite"></div>
+          <div class="afficheur">
+            <span>Valeur instantanée à <b id="tTexte">t = 0</b></span>
+            <output id="instant">—</output>
+          </div>
+        </div>
+      </div>
+      <div class="sous-scene">
+        <p class="raccourcis"><kbd>Glisser</kbd> l'extrémité d'un vecteur pour régler Û et φ <kbd>Espace</kbd> lecture / pause <kbd>← →</kbd> pas à pas</p>
+        <a class="defiler" href="#mesures">Entraînement et méthode <span aria-hidden="true">⌄</span></a>
+      </div>
+    </section>
+
+    <main class="sections" id="mesures">
+      <div class="titre-section">
+        <h2>Entraînement et méthode</h2>
+        <p>Un vecteur ou une sinusoïde est tiré au hasard : lisez son amplitude et sa phase à l'origine.</p>
+      </div>
+      <div class="grille">
+        <section class="carte c-entr" aria-labelledby="titreEntr">
+          <div class="entr-tete">
+            <h2 id="titreEntr"><span class="num">1</span>Entraînement</h2>
+            <span class="score" id="score"></span>
+          </div>
+          <p class="consigne" id="consigne">
+            Choisissez ce que vous lisez, puis cliquez sur « Nouvel exercice » : les réglages sont masqués.
+          </p>
+          <div class="entr-actions">
+            <label class="reglage"><span>Lire sur</span>
+              <select id="typeExo">
+                <option value="vecteur">le diagramme de Fresnel</option>
+                <option value="courbe">la sinusoïde</option>
+              </select>
+            </label>
+            <label class="case"><input type="checkbox" id="exoDeux" /> avec un second vecteur (déphasage)</label>
+          </div>
+          <div class="entr-actions">
+            <button type="button" class="btn vert" id="nouveau">Nouvel exercice</button>
+            <button type="button" class="btn" id="quitter" hidden>Quitter l'exercice</button>
+          </div>
+
+          <form class="questions" id="questions" hidden autocomplete="off">
+            <div class="question" data-q="a1">
+              <label for="rA1">Amplitude <i>Û</i><sub>1</sub></label>
+              <input id="rA1" inputmode="decimal" /> <span class="unite">V</span><span class="verdict"></span>
+            </div>
+            <div class="question" data-q="phi1">
+              <label for="rPhi1">Phase à l'origine <i>φ</i><sub>1</sub></label>
+              <input id="rPhi1" inputmode="decimal" /> <span class="unite">°</span><span class="verdict"></span>
+            </div>
+            <div class="question" data-q="a2">
+              <label for="rA2">Amplitude <i>Û</i><sub>2</sub></label>
+              <input id="rA2" inputmode="decimal" /> <span class="unite">V</span><span class="verdict"></span>
+            </div>
+            <div class="question" data-q="dphi">
+              <label for="rDphi">Déphasage <i>φ</i><sub>2</sub> − <i>φ</i><sub>1</sub></label>
+              <input id="rDphi" inputmode="decimal" /> <span class="unite">°</span><span class="verdict"></span>
+            </div>
+            <div class="question" data-q="sens">
+              <label for="rSens"><i>u</i><sub>2</sub> par rapport à <i>u</i><sub>1</sub></label>
+              <select id="rSens">
+                <option value="">—</option>
+                <option value="avance">en avance</option>
+                <option value="retard">en retard</option>
+                <option value="phase">en phase</option>
+                <option value="opposition">en opposition</option>
+              </select>
+              <span class="unite"></span><span class="verdict"></span>
+            </div>
+            <div class="entr-actions">
+              <button type="submit" class="btn vert">Vérifier</button>
+              <button type="button" class="btn" id="correction">Voir la correction</button>
+            </div>
+            <div class="bilan" id="bilan" hidden></div>
+            <div class="corrige" id="corrige" hidden></div>
+          </form>
+        </section>
+
+        <section class="carte c-aide">
+          <h2><span class="num">2</span>Lire un vecteur de Fresnel</h2>
+          <ul>
+            <li><b>Le vecteur</b> : à <i>u</i>(<i>t</i>) = <i>Û</i> sin(<i>ωt</i> + <i>φ</i>) on associe un vecteur de longueur <i>Û</i>, qui tourne à la vitesse <i>ω</i> = 2π<i>f</i> dans le sens inverse des aiguilles d'une montre.</li>
+            <li><b>Amplitude</b> : la longueur du vecteur. Sur la courbe, c'est la valeur maximale.</li>
+            <li><b>Phase à l'origine</b> <i>φ</i> : l'angle entre l'axe horizontal (origine des phases) et le vecteur à <i>t</i> = 0, compté positivement dans le sens inverse des aiguilles d'une montre.</li>
+            <li><b>Valeur instantanée</b> : la projection de l'extrémité du vecteur sur l'axe vertical ; c'est elle que trace la sinusoïde.</li>
+            <li><b>Sur la courbe</b> : <i>u</i>(0) = <i>Û</i> sin <i>φ</i>. Si <i>u</i>(0) &gt; 0, <i>φ</i> est entre 0 et 180° ; si la courbe monte à <i>t</i> = 0, <i>φ</i> est entre −90° et 90°.</li>
+            <li><b>Déphasage</b> : <i>φ</i><sub>2</sub> − <i>φ</i><sub>1</sub> &gt; 0 : <i>u</i><sub>2</sub> est en avance sur <i>u</i><sub>1</sub> (son maximum arrive plus tôt). Δ<i>t</i> = |Δ<i>φ</i>| / 360° × <i>T</i>.</li>
+            <li><b>Somme</b> : le vecteur de <i>u</i><sub>1</sub> + <i>u</i><sub>2</sub> est la somme des deux vecteurs (règle du parallélogramme).</li>
+          </ul>
+        </section>
+      </div>
+      <footer class="pied">
+        D'après les applets GeoGebra « Vecteur de Fresnel » de Tititia
+        (<a href="https://www.geogebra.org/m/aUfUDyn8" target="_blank" rel="noopener">geogebra.org/m/aUfUDyn8</a>)
+        et « Vecteurs de Fresnel » de Michaël Ladrière
+        (<a href="https://www.geogebra.org/m/Est9DzA7" target="_blank" rel="noopener">geogebra.org/m/Est9DzA7</a>).
+      </footer>
+    </main>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
